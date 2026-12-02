@@ -59,6 +59,12 @@ const ResultSchema = new mongoose.Schema({
     type: [String],
     default: [],
   },
+  missedQuestions: [{
+    concept: { type: String, default: '' },
+    questionText: { type: String, required: true },
+    correctAnswer: { type: String, required: true },
+    explanation: { type: String, default: '' },
+  }],
   aiFeedback: {
     type: mongoose.Schema.Types.Mixed,
     default: {},

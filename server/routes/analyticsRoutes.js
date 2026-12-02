@@ -5,6 +5,7 @@ const { protect, adminOnly } = require('../middleware/authMiddleware');
 
 // Student endpoints
 router.get('/dashboard', protect, analyticsController.getDashboardData);
+router.get('/flash-notes/:topic', protect, analyticsController.getFlashNotes);
 router.get('/history', protect, analyticsController.getQuizHistory);
 router.get('/charts', protect, analyticsController.getChartData);
 

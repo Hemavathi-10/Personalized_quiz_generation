@@ -163,7 +163,7 @@ const UploadPage = () => {
                   ref={fileInputRef}
                   onChange={handleFileChange}
                   className="hidden"
-                  accept=".pdf,.docx,.txt,image/*"
+                  accept=".pdf,.docx,.txt,.mp3,audio/*,image/*"
                 />
 
                 {file ? (
@@ -179,8 +179,9 @@ const UploadPage = () => {
                     <Upload className="h-10 w-10 text-slate-400 group-hover:text-indigo-400 transition-colors" />
                     <div>
                       <p className="text-sm font-semibold text-slate-300">Drag and drop file here, or <span className="text-indigo-400 hover:underline">browse</span></p>
-                      <p className="text-xs text-slate-500 mt-1">Supports PDF, DOCX, TXT, JPG, PNG (Max 100MB)</p>
-                    </div>
+<p className="text-xs text-slate-500 mt-1">
+  Supports PDF, DOCX, TXT, JPG, PNG and MP3 audio (Max 100MB upload; 25MB audio limit)
+</p>                    </div>
                   </div>
                 )}
               </div>

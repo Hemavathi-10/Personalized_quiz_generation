@@ -15,6 +15,10 @@ const QuestionSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  concept: {
+    type: String,
+    default: '',
+  },
   options: {
     type: [String],
     default: [], // Used for MCQ

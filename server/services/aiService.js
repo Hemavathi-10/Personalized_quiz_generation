@@ -782,6 +782,108 @@ Return a concise but useful feedback paragraph.
 }
 
 
+async function generateFlashNotes(topic, sourceText, missedQuestions) {
+  const questions = Array.isArray(missedQuestions) ? missedQuestions : [];
+  const fallbackNotes = questions.map((question, index) => {
+    const concept = question.concept || `Review point ${index + 1}`;
+    const summary = question.explanation ||
+      `The correct answer is: ${question.correctAnswer}.`;
+
+    return {
+      concept,
+      summary,
+      keyPoints: [
+        `Correct answer: ${question.correctAnswer}.`,
+        question.questionText,
+      ].filter(Boolean),
+      example: question.questionText || '',
+    };
+  });
+
+  if (!genAI || questions.length === 0) {
+    return fallbackNotes;
+  }
+
+  const prompt = `
+Create concise exam-preparation flash notes for the student's weak quiz topic.
+Use only the supplied learning material and missed questions. Focus on the
+specific concepts the student missed. Do not include unrelated topics.
+
+Topic: ${topic}
+
+Learning material:
+${(sourceText || '').substring(0, 10000) || 'No uploaded learning material is available.'}
+
+Missed questions with the correct answers and explanations:
+${JSON.stringify(questions, null, 2)}
+
+Return only valid JSON in this format:
+{
+  "notes": [
+    {
+      "concept": "Concept name",
+      "summary": "A short, clear explanation of the concept.",
+      "keyPoints": ["Important point"],
+      "example": "A brief example or application."
+    }
+  ]
+}
+`;
+
+  try {
+    const responseText = await generateWithGemini(prompt, true);
+    const parsed = JSON.parse(responseText);
+    if (!Array.isArray(parsed.notes) || parsed.notes.length === 0) {
+      throw new Error('Flash notes response did not contain a notes array.');
+    }
+
+    return parsed.notes
+      .filter((note) => note && typeof note.concept === 'string' && typeof note.summary === 'string')
+      .map((note) => ({
+        concept: note.concept,
+        summary: note.summary,
+        keyPoints: Array.isArray(note.keyPoints) ? note.keyPoints.filter((point) => typeof point === 'string') : [],
+        example: typeof note.example === 'string' ? note.example : '',
+      }));
+  } catch (error) {
+    console.error('Flash notes generation failed; using quiz explanations:', error.message);
+    return fallbackNotes;
+  }
+}
+
+async function identifyStudyConcepts(topic, questions, sourceText = '') {
+  const quizQuestions = Array.isArray(questions) ? questions : [];
+  const suppliedConcepts = quizQuestions
+    .map((question) => question.concept)
+    .filter((concept) => typeof concept === 'string' && concept.trim())
+    .map((concept) => concept.trim());
+
+  const questionText = quizQuestions.map((question) => [
+    question.questionText,
+    question.correctAnswer,
+    question.explanation,
+  ].filter(Boolean).join('\n')).join('\n\n');
+
+  // Keep this dashboard-path helper local so page loading never waits on AI.
+  const searchableText = `${topic}\n${questionText}\n${sourceText}`.toLowerCase();
+  const conceptTerms = [
+    ['Classes and Objects', /\b(class|object|instance)\b/],
+    ['Encapsulation', /\b(encapsulation|data hiding|access modifier)\b/],
+    ['Abstraction', /\b(abstraction|abstract class|abstract method)\b/],
+    ['Inheritance', /\b(inheritance|inherit|subclass|superclass|parent class|child class)\b/],
+    ['Polymorphism', /\b(polymorphism|overload|overriding|override)\b/],
+    ['Static Members', /\bstatic\b/],
+    ['Constructors', /\bconstructor\b/],
+    ['Interfaces', /\binterface\b/],
+    ['Exception Handling', /\b(exception|try-catch|throw|throws)\b/],
+  ];
+  const inferredConcepts = conceptTerms
+    .filter(([, pattern]) => pattern.test(searchableText))
+    .map(([concept]) => concept);
+  return [...new Set([...suppliedConcepts, ...inferredConcepts])];
+}
+
+
 // ============================================================
 // LOCAL TOPIC IDENTIFIER
 // ============================================================
@@ -867,5 +969,7 @@ function generateLocalFeedback(score) {
 module.exports = {
   identifyTopics,
   generateQuiz,
-  generateAIFeedbackText
+  generateAIFeedbackText,
+  generateFlashNotes,
+  identifyStudyConcepts
 };

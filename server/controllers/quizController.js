@@ -56,6 +56,7 @@ exports.generateQuiz = async (req, res) => {
       quiz: quiz._id,
       type: q.type,
       questionText: q.questionText,
+      concept: q.concept || '',
       options: q.options || [],
       correctAnswer: q.correctAnswer,
       explanation: q.explanation || '',
@@ -145,6 +146,7 @@ exports.submitQuiz = async (req, res) => {
       gradedQuestions.push({
         questionId: q._id,
         type: q.type,
+        concept: q.concept || '',
         questionText: q.questionText,
         options: q.options,
         userAnswer,
@@ -218,6 +220,14 @@ exports.submitQuiz = async (req, res) => {
       improvementPercentage,
       weakTopics,
       strongTopics,
+      missedQuestions: gradedQuestions
+        .filter((question) => !question.isCorrect)
+        .map(({ concept, questionText, correctAnswer, explanation }) => ({
+          concept,
+          questionText,
+          correctAnswer,
+          explanation,
+        })),
       aiFeedback,
     });
 
