@@ -5,7 +5,7 @@ const AuthContext = createContext(null);
 
 // Create axios instance with base URL configuration
 export const api = axios.create({
-  baseURL: 'http://localhost:5000/api',
+  baseURL: 'https://personalized-learning-backend-jhft.onrender.com/api',
 });
 
 export const AuthProvider = ({ children }) => {
